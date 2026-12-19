@@ -1,0 +1,13 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.vscode/
+.idea/
+.trueflow/
+.sixth/
+uploads/*
+reports/*
+covert_channel/*
+.env
+*.key
