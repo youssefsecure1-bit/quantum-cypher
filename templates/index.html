@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum Cypher - Advanced Steganography & Forensic Analysis</title>
+    <meta name="description" content="Quantum Cypher — Advanced steganography tool with 6-module forensic analysis engine for detecting hidden data, LSB embedding, EOF injection, and more.">
+    <link rel="icon" type="image/png" href="/static/logo.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&family=Orbitron:wght@400;700&family=Inter:wght@400;500;600;700&display=swap');
+        :root {
+            --bg-color: #02041b;
+            --primary-glow: #00f6ff;
+            --secondary-glow: #ff00f6;
+            --card-bg: rgba(10, 25, 47, 0.7);
+            --border-color: rgba(0, 246, 255, 0.2);
+            --text-primary: #e6edf3;
+            --text-secondary: #8b949e;
+            --success: #3fb950;
+            --error: #f85149;
+            --warning: #f39c12;
+            --critical: #ff2d55;
+            --suspicious: #f5a623;
+            --safe: #34d399;
+            --font-mono: 'Roboto Mono', monospace;
+            --font-display: 'Orbitron', sans-serif;
+            --font-body: 'Inter', sans-serif;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: var(--font-mono); background-color: var(--bg-color); color: var(--text-primary);
+            min-height: 100vh; display: flex; justify-content: center; align-items: flex-start;
+            padding: 2rem; overflow: auto; cursor: crosshair;
+        }
+        #particles-js { position: fixed; width: 100%; height: 100%; top: 0; left: 0; z-index: 0; }
+        .scanlines {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;
+            background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0.02) 50%, rgba(255,255,255,0));
+            background-size: 100% 4px; animation: scan 10s linear infinite; z-index: 2;
+        }
+        @keyframes scan { from { background-position-y: 0; } to { background-position-y: 100vh; } }
+        .container {
+            position: relative; z-index: 1; background: var(--card-bg); border-radius: 16px;
+            padding: 2.5rem; width: 100%; max-width: 750px; border: 1px solid var(--border-color);
+            box-shadow: 0 0 40px rgba(0, 246, 255, 0.15), inset 0 0 15px rgba(0, 246, 255, 0.1);
+            backdrop-filter: blur(10px); opacity: 0; transform: scale(0.95);
+            animation: bootUp 1.5s 0.5s ease-out forwards; margin-top: 5vh; margin-bottom: 5vh;
+        }
+        @keyframes bootUp { to { opacity: 1; transform: scale(1); } }
+        .header h1 {
+            font-family: var(--font-display); font-size: 2.5rem; text-align: center; margin-bottom: 0.5rem;
+            color: var(--primary-glow); text-shadow: 0 0 10px var(--primary-glow), 0 0 20px var(--primary-glow); letter-spacing: 2px;
+        }
+        .header p { text-align: center; color: var(--text-secondary); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 1px; }
+        .nav-tabs { display: flex; border-bottom: 1px solid var(--border-color); margin-bottom: 2rem; }
+        .tab-link {
+            font-family: var(--font-mono); flex: 1; padding: 1rem; cursor: pointer; border: none;
+            background: none; color: var(--text-secondary); font-size: 1rem; font-weight: 700;
+            position: relative; transition: all 0.3s; text-transform: uppercase;
+        }
+        .tab-link:hover { color: var(--primary-glow); text-shadow: 0 0 5px var(--primary-glow); }
+        .tab-link.active { color: var(--primary-glow); }
+        .tab-link.active::after {
+            content: ''; position: absolute; bottom: -1px; left: 0; width: 100%; height: 2px;
+            background: var(--primary-glow); box-shadow: 0 0 10px var(--primary-glow);
+        }
+        .page-content { display: none; animation: fadeIn 0.5s; }
+        .page-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .file-upload-area {
+            border: 2px dashed var(--border-color); border-radius: 8px; padding: 1.5rem;
+            text-align: center; cursor: pointer; transition: all 0.3s; margin-bottom: 1rem;
+            position: relative; overflow: hidden;
+        }
+        .file-upload-area::before {
+            content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, var(--primary-glow), transparent);
+            opacity: 0.2; transition: left 0.5s;
+        }
+        .file-upload-area:hover::before, .file-upload-area.dragover::before { left: 100%; }
+        .file-upload-area.dragover { border-color: var(--primary-glow); background: rgba(0, 246, 255, 0.05); }
+        .file-upload-area i { font-size: 2rem; color: var(--primary-glow); margin-bottom: 0.75rem; }
+        .file-name { color: var(--success); font-weight: 700; margin-top: 0.5rem; min-height: 1.2rem; }
+        input[type="file"] { display: none; }
+        .input-group, .secret-source-tabs, .checkbox-group { margin: 1.5rem 0; }
+        .input-field {
+            width: 100%; background: rgba(0, 0, 0, 0.2); border: 1px solid var(--border-color);
+            border-radius: 4px; padding: 1rem; color: var(--text-primary);
+            font-family: var(--font-mono); font-size: 1rem; transition: all 0.3s;
+        }
+        .input-field:focus { outline: none; border-color: var(--primary-glow); box-shadow: 0 0 15px var(--primary-glow), inset 0 0 5px rgba(0, 246, 255, 0.2); }
+        .btn {
+            width: 100%; padding: 1rem; border: 1px solid var(--primary-glow); border-radius: 4px;
+            font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: all 0.3s;
+            display: flex; align-items: center; justify-content: center; gap: 0.75rem;
+            position: relative; background: rgba(0, 246, 255, 0.1); color: var(--primary-glow);
+            text-transform: uppercase; letter-spacing: 1px; overflow: hidden;
+        }
+        .btn::before {
+            content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: left 0.5s ease;
+        }
+        .btn:hover { background: var(--primary-glow); color: var(--bg-color); box-shadow: 0 0 25px var(--primary-glow); }
+        .btn-decode { border-color: var(--secondary-glow); color: var(--secondary-glow); background: rgba(255, 0, 246, 0.1); }
+        .btn-decode:hover { background: var(--secondary-glow); color: var(--bg-color); box-shadow: 0 0 25px var(--secondary-glow); }
+        .btn-analyze { border-color: var(--warning); color: var(--warning); background: rgba(243, 156, 18, 0.1); }
+        .btn-analyze:hover { background: var(--warning); color: var(--bg-color); box-shadow: 0 0 25px rgba(243, 156, 18, 0.7); }
+        .status-box {
+            margin-top: 1.5rem; padding: 1rem; border-radius: 4px; text-align: left;
+            font-weight: 700; display: none; animation: fadeIn 0.5s; font-size: 0.9rem;
+        }
+        .status-box.success { border: 1px solid var(--success); color: var(--success); background: rgba(63, 185, 80, 0.1); box-shadow: 0 0 10px rgba(63, 185, 80, 0.3); }
+        .status-box.error { border: 1px solid var(--error); color: var(--error); background: rgba(248, 81, 73, 0.1); box-shadow: 0 0 10px rgba(248, 81, 73, 0.3); }
+        .status-box.warning { border: 1px solid var(--warning); color: var(--warning); background: rgba(243, 156, 18, 0.1); box-shadow: 0 0 10px rgba(243, 156, 18, 0.3); }
+        .secret-source-tabs { display: flex; margin-bottom: 15px; background: rgba(0, 0, 0, 0.2); border-radius: 4px; padding: 5px; border: 1px solid var(--border-color); }
+        .source-tab { flex: 1; padding: 10px; background: transparent; border: none; color: var(--text-secondary); font-weight: 600; cursor: pointer; transition: all 0.3s; border-radius: 4px; }
+        .source-tab.active { background: var(--primary-glow); color: var(--bg-color); text-shadow: none; }
+        .checkbox-group { display: flex; align-items: center; cursor: pointer; user-select: none; }
+        .checkbox-group input { display: none; }
+        .checkbox-group .checkbox-icon {
+            width: 20px; height: 20px; border: 2px solid var(--border-color); border-radius: 4px;
+            display: inline-block; position: relative; margin-right: 10px; transition: all 0.3s;
+        }
+        .checkbox-group .checkbox-icon .fa-check {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0);
+            color: var(--primary-glow); transition: transform 0.2s;
+        }
+        .checkbox-group input:checked + .checkbox-icon { background: rgba(0, 246, 255, 0.1); border-color: var(--primary-glow); }
+        .checkbox-group input:checked + .checkbox-icon .fa-check { transform: translate(-50%, -50%) scale(1); }
+        .spinner { border: 3px solid rgba(255, 255, 255, 0.3); border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        .mute-btn { background: none; border: none; color: var(--text-secondary); cursor: pointer; font-size: 1.2rem; transition: color 0.3s; }
+        .mute-btn:hover { color: var(--primary-glow); }
+        footer {
+            text-align: center; margin-top: 2.5rem; color: var(--text-secondary); font-size: 0.9rem;
+            opacity: 0.6; transition: opacity 0.3s; display: flex; justify-content: space-between;
+            align-items: center; padding: 0 1rem;
+        }
+        footer:hover { opacity: 1; }
+        footer a { color: var(--primary-glow); text-decoration: none; font-weight: 700; }
+
+        /* ═══ Forensic Report Styles ═══ */
+        .forensic-report { animation: slideUp 0.6s ease-out; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .report-verdict {
+            display: flex; align-items: center; gap: 16px; padding: 20px;
+            border-radius: 12px; margin-bottom: 16px; border: 1px solid var(--border-color); background: rgba(0, 0, 0, 0.3);
+        }
+        .report-verdict .verdict-icon { font-size: 3rem; filter: drop-shadow(0 0 10px currentColor); }
+        .report-verdict .verdict-text { flex: 1; }
+        .report-verdict .verdict-label { font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; letter-spacing: 1px; margin-bottom: 4px; }
+        .report-verdict .verdict-sub { color: var(--text-secondary); font-size: 0.85rem; font-family: var(--font-body); }
+        .verdict-safe { border-color: var(--safe) !important; }
+        .verdict-safe .verdict-icon { color: var(--safe); }
+        .verdict-safe .verdict-label { color: var(--safe); text-shadow: 0 0 8px rgba(52, 211, 153, 0.5); }
+        .verdict-suspicious { border-color: var(--suspicious) !important; }
+        .verdict-suspicious .verdict-icon { color: var(--suspicious); }
+        .verdict-suspicious .verdict-label { color: var(--suspicious); text-shadow: 0 0 8px rgba(245, 166, 35, 0.5); }
+        .verdict-critical { border-color: var(--critical) !important; }
+        .verdict-critical .verdict-icon { color: var(--critical); }
+        .verdict-critical .verdict-label { color: var(--critical); text-shadow: 0 0 8px rgba(255, 45, 85, 0.5); }
+        .score-section { padding: 16px 20px; border-radius: 10px; margin-bottom: 16px; background: rgba(0, 0, 0, 0.25); border: 1px solid var(--border-color); }
+        .score-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .score-header .label { font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; font-family: var(--font-body); }
+        .score-header .value { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; }
+        .score-bar { width: 100%; height: 8px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; position: relative; }
+        .score-bar-fill { height: 100%; border-radius: 4px; transition: width 1.5s cubic-bezier(0.4, 0, 0.2, 1); position: relative; }
+        .score-bar-fill::after { content: ''; position: absolute; right: 0; top: -2px; width: 12px; height: 12px; border-radius: 50%; background: inherit; box-shadow: 0 0 10px currentColor; }
+        .score-safe { background: linear-gradient(90deg, #059669, var(--safe)); color: var(--safe); }
+        .score-suspicious { background: linear-gradient(90deg, #d97706, var(--suspicious)); color: var(--suspicious); }
+        .score-critical { background: linear-gradient(90deg, #dc2626, var(--critical)); color: var(--critical); }
+        .anomalies-section { margin-bottom: 16px; }
+        .anomalies-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-secondary); margin-bottom: 10px; font-family: var(--font-body); font-weight: 600; }
+        .module-card { background: rgba(0, 0, 0, 0.2); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px 16px; margin-bottom: 8px; transition: all 0.3s; cursor: default; }
+        .module-card:hover { background: rgba(0, 0, 0, 0.35); border-color: rgba(0, 246, 255, 0.35); }
+        .module-header { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+        .module-name { font-size: 0.85rem; font-weight: 700; color: var(--text-primary); font-family: var(--font-body); }
+        .severity-badge { font-size: 0.65rem; padding: 2px 8px; border-radius: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; font-family: var(--font-body); }
+        .badge-critical { background: rgba(255, 45, 85, 0.2); color: var(--critical); border: 1px solid rgba(255, 45, 85, 0.4); }
+        .badge-warning { background: rgba(245, 166, 35, 0.2); color: var(--suspicious); border: 1px solid rgba(245, 166, 35, 0.4); }
+        .badge-info { background: rgba(0, 150, 255, 0.15); color: #60a5fa; border: 1px solid rgba(0, 150, 255, 0.3); }
+        .anomaly-message { font-size: 0.78rem; color: var(--text-secondary); line-height: 1.5; font-family: var(--font-body); font-weight: 400; }
+        .clean-report { text-align: center; padding: 16px; color: var(--text-secondary); font-family: var(--font-body); font-size: 0.9rem; }
+        .clean-report i { font-size: 1.5rem; color: var(--safe); margin-bottom: 8px; display: block; }
+        .metrics-toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border-color); background: rgba(0, 0, 0, 0.15); transition: all 0.3s; font-size: 0.8rem; color: var(--text-secondary); font-family: var(--font-body); user-select: none; margin-bottom: 8px; }
+        .metrics-toggle:hover { background: rgba(0, 0, 0, 0.3); border-color: rgba(0, 246, 255, 0.35); }
+        .metrics-toggle i { transition: transform 0.3s; }
+        .metrics-toggle.open i { transform: rotate(90deg); }
+        .metrics-content { max-height: 0; overflow: hidden; transition: max-height 0.4s ease; }
+        .metrics-content.open { max-height: 1000px; }
+        .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; padding: 8px 0; }
+        .metric-item { background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 6px; padding: 10px 12px; }
+        .metric-label { font-size: 0.65rem; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.5px; margin-bottom: 4px; font-family: var(--font-body); }
+        .metric-value { font-size: 0.85rem; font-weight: 700; color: var(--primary-glow); font-family: var(--font-mono); }
+        @keyframes pulse-critical { 0%, 100% { box-shadow: 0 0 5px rgba(255, 45, 85, 0.3); } 50% { box-shadow: 0 0 20px rgba(255, 45, 85, 0.6), 0 0 40px rgba(255, 45, 85, 0.2); } }
+        .verdict-critical { animation: pulse-critical 2s ease-in-out infinite; }
+
+        /* ═══ Polished Charts ═══ */
+        .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+        .chart-panel { background: rgba(0, 0, 0, 0.25); border: 1px solid var(--border-color); border-radius: 10px; padding: 16px; position: relative; overflow: hidden; }
+        .chart-panel::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(0,246,255,0.3), transparent); }
+        .chart-panel h4 { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-secondary); margin-bottom: 12px; font-family: var(--font-body); font-weight: 600; display: flex; align-items: center; gap: 6px; }
+        .chart-panel h4 i { color: var(--primary-glow); font-size: 0.75rem; }
+        .chart-panel canvas { max-height: 190px; }
+        .progress-section { margin-bottom: 16px; }
+        .prog-row { margin-bottom: 12px; }
+        .prog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+        .prog-head .prog-label { font-size: 0.75rem; color: var(--text-secondary); font-family: var(--font-body); font-weight: 600; display: flex; align-items: center; gap: 6px; }
+        .prog-head .prog-val { font-size: 0.8rem; font-weight: 700; font-family: var(--font-mono); }
+        .prog-track { height: 8px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden; }
+        .prog-fill { height: 100%; border-radius: 4px; transition: width 1.4s cubic-bezier(0.4,0,0.2,1); }
+        .prog-fill.fill-green { background: linear-gradient(90deg, #059669, var(--safe)); }
+        .prog-fill.fill-cyan { background: linear-gradient(90deg, #0891b2, var(--primary-glow)); }
+        .prog-fill.fill-yellow { background: linear-gradient(90deg, #b45309, var(--suspicious)); }
+        .prog-fill.fill-red { background: linear-gradient(90deg, #991b1b, var(--critical)); }
+        .btn-pdf { width: 100%; padding: 0.85rem; border: 1px solid rgba(52,211,153,0.4); border-radius: 6px; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; justify-content: center; gap: 8px; background: rgba(52,211,153,0.08); color: var(--safe); text-transform: uppercase; letter-spacing: 1px; margin-top: 14px; }
+        .btn-pdf:hover { background: rgba(52,211,153,0.2); box-shadow: 0 0 20px rgba(52,211,153,0.25); }
+        @media (max-width: 600px) { .charts-row { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div id="particles-js"></div>
+    <div class="scanlines"></div>
+
+    <div class="container" id="main-container">
+        <header class="header">
+            <h1>QUANTUM CYPHER</h1>
+            <p>Forensic Analysis Engine V6.0</p>
+        </header>
+
+        <nav class="nav-tabs">
+            <button class="tab-link active" data-page="encode-page"><i class="fas fa-fingerprint"></i> Embed</button>
+            <button class="tab-link" data-page="decode-page"><i class="fas fa-search-plus"></i> Extract</button>
+            <button class="tab-link" data-page="analyze-page"><i class="fas fa-shield-halved"></i> Forensics</button>
+        </nav>
+
+        <main>
+            <!-- ══════════════════ EMBED PAGE ══════════════════ -->
+            <div id="encode-page" class="page-content active">
+                <form id="encode-form" action="/encode" method="post" enctype="multipart/form-data">
+                    <label for="image-encode" class="file-upload-area">
+                        <i class="fas fa-file-image"></i>
+                        <p>SELECT CARRIER IMAGE</p>
+                        <small>Any type, up to 20MB</small>
+                        <div class="file-name" id="file-name-encode"></div>
+                    </label>
+                    <input type="file" id="image-encode" name="image" accept="image/*" required>
+                    <div class="secret-source-tabs">
+                        <button type="button" class="source-tab active" data-source="text">Text Message</button>
+                        <button type="button" class="source-tab" data-source="file">Secret File</button>
+                    </div>
+                    <div id="text-source" class="input-group">
+                        <textarea class="input-field" name="message" placeholder="Enter secret message..."></textarea>
+                    </div>
+                    <div id="file-source" class="input-group" style="display: none;">
+                        <label for="secret-file-encode" class="file-upload-area" style="padding: 1rem; margin-bottom: 0;">
+                            <i class="fas fa-file-zipper"></i><p style="font-size: 0.9rem;">SELECT SECRET FILE</p>
+                            <small>Any type, up to 50MB</small><div class="file-name" id="secret-file-name"></div>
+                        </label>
+                        <input type="file" id="secret-file-encode" name="secret_file" accept="*/*">
+                    </div>
+                    <div class="input-group"><input type="password" name="password" class="input-field" placeholder="Encryption Key (Password)" required></div>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="strip-metadata" name="strip_metadata" value="true" checked>
+                        <label for="strip-metadata" class="checkbox-icon"><i class="fas fa-check"></i></label>
+                        <label for="strip-metadata">Strip Metadata (Anti-Forensics)</label>
+                    </div>
+                    <div class="input-group"><button type="submit" class="btn btn-encode"><span class="btn-text">Encrypt & Embed</span></button></div>
+                    <div class="status-box" id="encode-status"></div>
+                </form>
+            </div>
+
+            <!-- ══════════════════ EXTRACT PAGE ══════════════════ -->
+            <div id="decode-page" class="page-content">
+                <form id="decode-form" action="/decode" method="post" enctype="multipart/form-data">
+                    <label for="image-decode" class="file-upload-area">
+                        <i class="fas fa-crosshairs"></i><p>SELECT IMAGE TO EXTRACT</p>
+                        <small>Any type, up to 20MB</small><div class="file-name" id="file-name-decode"></div>
+                    </label>
+                    <input type="file" id="image-decode" name="image" accept="image/*" required>
+                    <div class="input-group"><input type="password" name="password" class="input-field" placeholder="Decryption Key (Password)" required></div>
+                    <button type="submit" class="btn btn-decode"><span class="btn-text">Decrypt & Extract</span></button>
+                    <div class="status-box" id="decode-status"></div>
+                </form>
+            </div>
+
+            <!-- ══════════════════ FORENSICS PAGE ══════════════════ -->
+            <div id="analyze-page" class="page-content">
+                <form id="analyze-form" action="/analyze" method="post" enctype="multipart/form-data">
+                    <label for="image-analyze" class="file-upload-area">
+                        <i class="fas fa-magnifying-glass-chart"></i>
+                        <p>SELECT IMAGE FOR FORENSIC ANALYSIS</p>
+                        <small>PNG, JPEG, BMP — 6-Module Deep Scan</small>
+                        <div class="file-name" id="file-name-analyze"></div>
+                    </label>
+                    <input type="file" id="image-analyze" name="images" accept="image/*" multiple>
+                    <div class="input-group">
+                        <button type="submit" class="btn btn-analyze"><span class="btn-text"><i class="fas fa-microscope"></i> Run Forensic Analysis</span></button>
+                    </div>
+                    <div id="analyze-result"></div>
+                </form>
+            </div>
+        </main>
+
+        <footer>
+            <p>Developed with <i class="fas fa-atom"></i> by <a href="#" target="_blank">Eng: Yousef Mohamed</a></p>
+            <button id="mute-btn" class="mute-btn"><i class="fas fa-volume-up"></i></button>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
+    <script>
+        particlesJS('particles-js', {
+            particles: { number: { value: 80, density: { enable: true, value_area: 800 } }, color: { value: "#00f6ff" }, shape: { type: "circle" }, opacity: { value: 0.5, random: true }, size: { value: 2, random: true }, line_linked: { enable: true, distance: 150, color: "#00f6ff", opacity: 0.1, width: 1 }, move: { enable: true, speed: 1, direction: "none", out_mode: "out" } },
+            interactivity: { detect_on: "canvas", events: { onhover: { enable: true, mode: "grab" }, onclick: { enable: true, mode: "push" } }, modes: { grab: { distance: 140, line_linked: { opacity: 0.3 } }, push: { particles_nb: 4 } } },
+            retina_detect: true
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            let isMuted = false;
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const muteBtn = document.getElementById('mute-btn');
+            const muteIcon = muteBtn.querySelector('i');
+            document.getElementById('main-container').addEventListener('click', () => { if (audioContext.state === 'suspended') audioContext.resume(); }, { once: true });
+            muteBtn.addEventListener('click', () => { isMuted = !isMuted; muteIcon.className = isMuted ? 'fas fa-volume-mute' : 'fas fa-volume-up'; });
+
+            function playNotificationSound(soundType) {
+                if (isMuted) return;
+                const o = audioContext.createOscillator(), g = audioContext.createGain();
+                o.connect(g); g.connect(audioContext.destination);
+                const now = audioContext.currentTime;
+                g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(0.5, now + 0.02); o.start(now);
+                if (soundType === 'error') { o.type='square'; o.frequency.setValueAtTime(300,now); g.gain.linearRampToValueAtTime(0,now+0.3); o.stop(now+0.3); }
+                else if (soundType === 'warning') { o.type='sawtooth'; o.frequency.setValueAtTime(440,now); g.gain.linearRampToValueAtTime(0,now+0.25); o.stop(now+0.25); }
+                else { o.type='sine'; o.frequency.setValueAtTime(880,now); g.gain.linearRampToValueAtTime(0,now+0.2); o.stop(now+0.2); }
+            }
+
+            // ═══ Tab Navigation ═══
+            const tabs = document.querySelectorAll('.tab-link'), pages = document.querySelectorAll('.page-content');
+            tabs.forEach(tab => tab.addEventListener('click', () => { tabs.forEach(t => t.classList.remove('active')); pages.forEach(p => p.classList.remove('active')); tab.classList.add('active'); document.getElementById(tab.dataset.page).classList.add('active'); }));
+
+            // ═══ Secret Source Toggle ═══
+            const sourceTabs = document.querySelectorAll('.source-tab'), textSource = document.getElementById('text-source'), fileSource = document.getElementById('file-source');
+            const messageTextarea = textSource.querySelector('textarea'), secretFileInput = fileSource.querySelector('input[type="file"]');
+            sourceTabs.forEach(tab => tab.addEventListener('click', () => { sourceTabs.forEach(t => t.classList.remove('active')); tab.classList.add('active'); const isText = tab.dataset.source === 'text'; textSource.style.display = isText ? 'block' : 'none'; fileSource.style.display = isText ? 'none' : 'block'; if (isText) secretFileInput.value = ''; else messageTextarea.value = ''; }));
+
+            // ═══ Helpers ═══
+            const showStatus = (el, msg, type) => { el.innerHTML = msg; el.className = `status-box ${type}`; el.style.display = 'block'; };
+            const toggleLoading = (button, isLoading) => { button.disabled = isLoading; const btnText = button.querySelector('.btn-text'); if (isLoading) { if (btnText) btnText.style.visibility = 'hidden'; const spinner = document.createElement('div'); spinner.className = 'spinner'; spinner.style.borderTopColor = 'white'; button.prepend(spinner); } else { if (btnText) btnText.style.visibility = 'visible'; const s = button.querySelector('.spinner'); if (s) s.remove(); } };
+            const setupFileUpload = (input, fileNameEl) => { const dropArea = input.parentElement; input.addEventListener('change', () => { if (input.files.length > 1) fileNameEl.textContent = `[ ${input.files.length} files selected ]`; else if (input.files.length === 1) fileNameEl.textContent = `[ ${input.files[0].name} ]`; else fileNameEl.textContent = ''; }); ['dragenter','dragover','dragleave','drop'].forEach(e => dropArea.addEventListener(e, ev => { ev.preventDefault(); ev.stopPropagation(); })); ['dragenter','dragover'].forEach(e => dropArea.addEventListener(e, () => dropArea.classList.add('dragover'))); ['dragleave','drop'].forEach(e => dropArea.addEventListener(e, () => dropArea.classList.remove('dragover'))); dropArea.addEventListener('drop', e => { input.files = e.dataTransfer.files; input.dispatchEvent(new Event('change')); }); };
+            setupFileUpload(document.getElementById('image-encode'), document.getElementById('file-name-encode'));
+            setupFileUpload(document.getElementById('secret-file-encode'), document.getElementById('secret-file-name'));
+            setupFileUpload(document.getElementById('image-decode'), document.getElementById('file-name-decode'));
+            setupFileUpload(document.getElementById('image-analyze'), document.getElementById('file-name-analyze'));
+
+            function escapeHTML(str) { const div = document.createElement('div'); div.textContent = String(str); return div.innerHTML; }
+
+            // ═══════════════════════════════════════════════════
+            // Forensic Report Builder (with polished charts)
+            // ═══════════════════════════════════════════════════
+            // Store last analysis result for PDF generation
+            let __lastForensicData = null;
+
+            function buildForensicReport(data) {
+                __lastForensicData = data;
+                const score = data.probability_score || 0;
+                const result = (data.result || '').toUpperCase();
+                const riskLevel = data.risk_level || 'Unknown';
+                const anomalies = data.anomalies || [];
+                const metrics = data.metrics || {};
+                const rgbHist = data.rgb_histogram || null;
+                const imageInfo = data.image_info || {};
+
+                let verdictClass, verdictIcon, verdictLabel, scoreClass, soundType;
+                if (result === 'CRITICAL') { verdictClass='verdict-critical'; verdictIcon='fa-radiation'; verdictLabel='CRITICAL THREAT DETECTED'; scoreClass='score-critical'; soundType='error'; }
+                else if (result === 'SUSPICIOUS') { verdictClass='verdict-suspicious'; verdictIcon='fa-triangle-exclamation'; verdictLabel='SUSPICIOUS ANOMALIES FOUND'; scoreClass='score-suspicious'; soundType='warning'; }
+                else { verdictClass='verdict-safe'; verdictIcon='fa-shield-halved'; verdictLabel='IMAGE APPEARS CLEAN'; scoreClass='score-safe'; soundType='success'; }
+                playNotificationSound(soundType);
+
+                const secScore = Math.min(100, score);
+                const steScore = Math.max(0, 100 - score);
+                const secFill = secScore >= 70 ? 'fill-red' : secScore >= 40 ? 'fill-yellow' : 'fill-green';
+                const steFill = steScore >= 70 ? 'fill-green' : steScore >= 40 ? 'fill-cyan' : 'fill-red';
+                const secColor = secScore >= 70 ? 'var(--critical)' : secScore >= 40 ? 'var(--suspicious)' : 'var(--safe)';
+                const steColor = steScore >= 70 ? 'var(--safe)' : steScore >= 40 ? 'var(--primary-glow)' : 'var(--critical)';
+
+                // ── Build Final Verdict (plain-English summary for non-technical users) ──
+                let verdictSummary = '';
+                let verdictExplanation = '';
+                let verdictBorderColor = '';
+                if (result === 'CRITICAL') {
+                    verdictSummary = 'Final Verdict: Dangerous — Hidden content detected';
+                    verdictExplanation = 'This image contains strong evidence of hidden data. Our analysis detected structural anomalies (extra data appended to the file), statistical patterns consistent with steganographic embedding (hidden messages encoded in pixel data), or embedded file signatures (ZIP, PDF, EXE, etc. hidden inside the image). This image should be treated as potentially malicious.';
+                    verdictBorderColor = 'var(--critical)';
+                } else if (result === 'SUSPICIOUS') {
+                    verdictSummary = 'Final Verdict: Suspicious — Anomalies warrant further review';
+                    verdictExplanation = 'This image shows unusual statistical patterns that may indicate hidden data. Metrics like high entropy (randomness in data, which can signal encrypted payloads), unusual LSB balance (the smallest bits of pixel colors being too evenly distributed, a hallmark of steganography), or slightly abnormal chi-square values were detected. While not conclusive proof, these findings suggest the image may have been tampered with.';
+                    verdictBorderColor = 'var(--suspicious)';
+                } else {
+                    verdictSummary = 'Final Verdict: Safe — No visible anomalies detected';
+                    verdictExplanation = 'All six forensic analysis modules report clean results. The image\'s entropy (randomness), LSB distribution (pixel-level bit patterns), chi-square statistics (pair-of-values uniformity test), and structural integrity (no extra data after end-of-file) all fall within normal ranges for a natural, unmodified image. No evidence of hidden messages or embedded files was found.';
+                    verdictBorderColor = 'var(--safe)';
+                }
+
+                const finalVerdictHTML = `<div style="padding:16px 20px;border-radius:10px;margin-bottom:16px;background:rgba(0,0,0,0.3);border:1px solid ${verdictBorderColor};">
+                    <div style="font-family:var(--font-display);font-size:1rem;font-weight:700;color:${verdictBorderColor};margin-bottom:8px;letter-spacing:0.5px;">${escapeHTML(verdictSummary)}</div>
+                    <div style="font-family:var(--font-body);font-size:0.82rem;color:var(--text-secondary);line-height:1.65;">${escapeHTML(verdictExplanation)}</div>
+                </div>`;
+
+                // Anomaly cards
+                let anomalyHTML = '';
+                if (anomalies.length > 0) {
+                    const grouped = {}; anomalies.forEach(a => { if (!grouped[a.module]) grouped[a.module] = []; grouped[a.module].push(a); });
+                    anomalyHTML = '<div class="anomalies-section"><div class="anomalies-title"><i class="fas fa-bug"></i> Anomalies Detected (' + anomalies.length + ')</div>';
+                    for (const [mod, items] of Object.entries(grouped)) {
+                        const topSev = items.some(i => i.severity === 'CRITICAL') ? 'CRITICAL' : items.some(i => i.severity === 'WARNING') ? 'WARNING' : 'INFO';
+                        const bc = topSev === 'CRITICAL' ? 'badge-critical' : topSev === 'WARNING' ? 'badge-warning' : 'badge-info';
+                        anomalyHTML += `<div class="module-card"><div class="module-header"><span class="module-name">${escapeHTML(mod)}</span><span class="severity-badge ${bc}">${topSev}</span><span style="margin-left:auto;font-size:0.7rem;color:var(--text-secondary)">${items.length} finding${items.length > 1 ? 's' : ''}</span></div>`;
+                        items.forEach(item => { anomalyHTML += `<div class="anomaly-message">• ${escapeHTML(item.message)}</div>`; });
+                        anomalyHTML += '</div>';
+                    }
+                    anomalyHTML += '</div>';
+                } else { anomalyHTML = '<div class="clean-report"><i class="fas fa-check-double"></i>No anomalies detected. All forensic modules report clean.</div>'; }
+
+                // Advanced Details (raw metrics)
+                let metricsHTML = '';
+                const metricItems = [];
+                if (metrics.format) metricItems.push({ label: 'Format', value: metrics.format });
+                if (metrics.file_size) metricItems.push({ label: 'File Size', value: (metrics.file_size / 1024).toFixed(1) + ' KB' });
+                if (metrics.entropy) { metricItems.push({ label: 'File Entropy', value: metrics.entropy.file_entropy + '/8.0' }); metricItems.push({ label: 'Avg Block Entropy', value: (metrics.entropy.avg_block_entropy?.toString() || 'N/A') }); metricItems.push({ label: 'High Entropy Blocks', value: ((metrics.entropy.high_entropy_block_ratio || 0) * 100).toFixed(1) + '%' }); }
+                if (metrics.lsb) { const bal = metrics.lsb.lsb_balance_per_channel || {}; for (const [ch, val] of Object.entries(bal)) metricItems.push({ label: `LSB Balance (${ch})`, value: val.toString() }); }
+                if (metrics.lsb_runs) { const runs = metrics.lsb_runs.lsb_transition_rate_per_channel || {}; for (const [ch, val] of Object.entries(runs)) metricItems.push({ label: `LSB Runs (${ch})`, value: val.toString() }); }
+                if (metrics.chi_square) { const chi = metrics.chi_square.chi_square_per_channel || {}; for (const [ch, info] of Object.entries(chi)) metricItems.push({ label: `χ² (${ch})`, value: `${info.chi2} (p=${info.p_value})` }); }
+                if (metricItems.length > 0) {
+                    metricsHTML = `<div class="metrics-toggle" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open')"><i class="fas fa-chevron-right"></i> Advanced Details (${metricItems.length} metrics)</div><div class="metrics-content"><div class="metrics-grid">${metricItems.map(m => `<div class="metric-item"><div class="metric-label">${escapeHTML(m.label)}</div><div class="metric-value">${escapeHTML(m.value)}</div></div>`).join('')}</div></div>`;
+                }
+
+                const uid = Date.now();
+                return `<div class="forensic-report">
+                    <div class="report-verdict ${verdictClass}"><i class="fas ${verdictIcon} verdict-icon"></i><div class="verdict-text"><div class="verdict-label">${verdictLabel}</div><div class="verdict-sub">${escapeHTML(riskLevel)} — ${escapeHTML(data.filename || 'Uploaded Image')}</div></div></div>
+                    <div class="score-section"><div class="score-header"><span class="label">Risk Score</span><span class="value ${scoreClass}" style="color:inherit">${score}/100</span></div><div class="score-bar"><div class="score-bar-fill ${scoreClass}" style="width:0%;" data-target="${score}"></div></div></div>
+                    ${finalVerdictHTML}
+                    <div class="charts-row">
+                        <div class="chart-panel"><h4><i class="fas fa-chart-pie"></i> Capacity Analysis</h4><canvas id="chart-doughnut-${uid}"></canvas></div>
+                        <div class="chart-panel"><h4><i class="fas fa-chart-bar"></i> RGB Distribution</h4><canvas id="chart-rgb-${uid}"></canvas></div>
+                    </div>
+                    <div class="progress-section">
+                        <div class="prog-row"><div class="prog-head"><span class="prog-label"><i class="fas fa-shield-halved"></i> Security Level</span><span class="prog-val" style="color:${secColor}">${secScore}%</span></div><div class="prog-track"><div class="prog-fill ${secFill}" style="width:0%" data-pw="${secScore}"></div></div></div>
+                        <div class="prog-row"><div class="prog-head"><span class="prog-label"><i class="fas fa-eye-slash"></i> Stealth Accuracy</span><span class="prog-val" style="color:${steColor}">${steScore}%</span></div><div class="prog-track"><div class="prog-fill ${steFill}" style="width:0%" data-pw="${steScore}"></div></div></div>
+                    </div>
+                    ${anomalyHTML}
+                    ${metricsHTML}
+                    <button class="btn-pdf" id="btn-download-pdf" onclick="window.__downloadPdfReport()"><i class="fas fa-file-pdf"></i> Download Forensic Report</button>
+                </div>`;
+            }
+
+            function renderCharts(data) {
+                const dEl = document.querySelector('[id^="chart-doughnut-"]');
+                const rEl = document.querySelector('[id^="chart-rgb-"]');
+                if (!dEl) return;
+                const info = data.image_info || {};
+                const totalCap = info.capacity_bytes || 1;
+                const sc = data.probability_score || 0;
+                const used = Math.round(totalCap * (sc / 100)), free = totalCap - used;
+
+                new Chart(dEl, { type: 'doughnut', data: { labels: ['Est. Used', 'Available'], datasets: [{ data: [used, free], backgroundColor: ['rgba(0,246,255,0.6)', 'rgba(255,255,255,0.04)'], borderColor: ['rgba(0,246,255,0.8)', 'rgba(255,255,255,0.08)'], borderWidth: 2, hoverOffset: 6 }] }, options: { responsive: true, cutout: '72%', plugins: { legend: { position: 'bottom', labels: { color: '#8b949e', font: { family: 'Inter', size: 11 }, padding: 14, usePointStyle: true, pointStyleWidth: 8 } }, tooltip: { backgroundColor: 'rgba(2,4,27,0.95)', titleColor: '#00f6ff', bodyColor: '#e6edf3', borderColor: 'rgba(0,246,255,0.25)', borderWidth: 1, cornerRadius: 6, callbacks: { label: ctx => ` ${(ctx.raw / 1024).toFixed(1)} KB` } } } } });
+
+                const hist = data.rgb_histogram;
+                if (hist && rEl) {
+                    const ds = (arr, n) => { const out = [], sz = Math.floor(arr.length / n); for (let i = 0; i < n; i++) { let s = 0; for (let j = i * sz; j < (i + 1) * sz; j++) s += arr[j]; out.push(s); } return out; };
+                    const bins = 32, labels = Array.from({ length: bins }, (_, i) => Math.round(i * (256 / bins)));
+                    new Chart(rEl, { type: 'bar', data: { labels, datasets: [
+                        { label: 'Red', data: ds(hist.red, bins), backgroundColor: 'rgba(255,50,50,0.45)', borderColor: 'rgba(255,80,80,0.7)', borderWidth: 1, borderRadius: 2 },
+                        { label: 'Green', data: ds(hist.green, bins), backgroundColor: 'rgba(52,211,153,0.45)', borderColor: 'rgba(52,211,153,0.7)', borderWidth: 1, borderRadius: 2 },
+                        { label: 'Blue', data: ds(hist.blue, bins), backgroundColor: 'rgba(58,134,255,0.45)', borderColor: 'rgba(58,134,255,0.7)', borderWidth: 1, borderRadius: 2 }
+                    ] }, options: { responsive: true, scales: { x: { ticks: { color: '#8b949e', font: { size: 9 }, maxTicksLimit: 10 }, grid: { color: 'rgba(255,255,255,0.03)' } }, y: { ticks: { color: '#8b949e', font: { size: 9 }, callback: v => v >= 1000 ? (v/1000).toFixed(0)+'k' : v }, grid: { color: 'rgba(255,255,255,0.03)' } } }, plugins: { legend: { position: 'bottom', labels: { color: '#8b949e', font: { family: 'Inter', size: 10 }, padding: 10, usePointStyle: true, pointStyleWidth: 8 } }, tooltip: { backgroundColor: 'rgba(2,4,27,0.95)', titleColor: '#00f6ff', bodyColor: '#e6edf3', borderColor: 'rgba(0,246,255,0.25)', borderWidth: 1, cornerRadius: 6 } } } });
+                }
+            }
+
+            window.__downloadPdfReport = async function() {
+                if (!__lastForensicData) { alert('No analysis data available. Run an analysis first.'); return; }
+                const btn = document.getElementById('btn-download-pdf');
+                const origHTML = btn.innerHTML;
+                btn.innerHTML = '<div class="spinner" style="border-top-color:var(--safe);width:16px;height:16px;border-width:2px;"></div> Generating PDF...';
+                btn.disabled = true;
+                try {
+                    const resp = await fetch('/report/pdf', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(__lastForensicData)
+                    });
+                    if (!resp.ok) {
+                        const err = await resp.json().catch(() => ({ error: 'PDF generation failed' }));
+                        alert(err.error || 'Failed to generate PDF report.');
+                        return;
+                    }
+                    const blob = await resp.blob();
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    const cd = resp.headers.get('Content-Disposition');
+                    a.download = cd?.split('filename=')[1]?.replace(/"/g, '') || 'Quantum_Cypher_Forensic_Report.pdf';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    playNotificationSound('success');
+                } catch (err) {
+                    alert('Connection error: ' + err);
+                } finally {
+                    btn.innerHTML = origHTML;
+                    btn.disabled = false;
+                }
+            };
+
+            // ═══ Form Submissions ═══
+            document.getElementById('encode-form').addEventListener('submit', async (e) => {
+                e.preventDefault(); const btn = document.querySelector('.btn-encode'), statusEl = document.getElementById('encode-status');
+                toggleLoading(btn, true); statusEl.style.display = 'none';
+                try {
+                    const resp = await fetch('/encode', { method: 'POST', body: new FormData(e.target) });
+                    if (resp.headers.get('Content-Type')?.includes('json')) { const data = await resp.json(); if (resp.ok) { playNotificationSound('success'); showStatus(statusEl, `<strong>SUCCESS:</strong><br><small>${data.message || 'File ready for download.'}</small>`, 'success'); } else { playNotificationSound('error'); showStatus(statusEl, `<strong>ERROR:</strong><br><small>${data.error}</small>`, 'error'); } }
+                    else if (resp.ok) { playNotificationSound('success'); const blob = await resp.blob(), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; const d = resp.headers.get('Content-Disposition'); a.download = d?.split('filename=')[1]?.replace(/"/g, '') || 'encrypted.png'; a.click(); URL.revokeObjectURL(url); showStatus(statusEl, '<strong>SUCCESS:</strong><br><small>Encrypted image downloaded.</small>', 'success'); }
+                } catch (err) { playNotificationSound('error'); showStatus(statusEl, `<strong>ERROR:</strong><br><small>Connection failed. ${err}</small>`, 'error'); } finally { toggleLoading(btn, false); }
+            });
+
+            document.getElementById('decode-form').addEventListener('submit', async (e) => {
+                e.preventDefault(); const btn = document.querySelector('.btn-decode'), statusEl = document.getElementById('decode-status');
+                toggleLoading(btn, true); statusEl.style.display = 'none';
+                try {
+                    const resp = await fetch('/decode', { method: 'POST', body: new FormData(e.target) });
+                    if (resp.headers.get('Content-Type')?.includes('json')) { const data = await resp.json(); if (resp.ok) { playNotificationSound('success'); showStatus(statusEl, `<strong>SUCCESS:</strong><br><small>${data.secret_message}</small>`, 'success'); } else { playNotificationSound('error'); showStatus(statusEl, `<strong>ERROR:</strong><br><small>${data.error}</small>`, 'error'); } }
+                    else if (resp.ok) { playNotificationSound('success'); const blob = await resp.blob(), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; const d = resp.headers.get('Content-Disposition'); a.download = d?.split('filename=')[1]?.replace(/"/g, '') || 'decoded_file'; a.click(); URL.revokeObjectURL(url); showStatus(statusEl, '<strong>SUCCESS:</strong><br><small>Hidden file downloaded.</small>', 'success'); }
+                } catch (err) { playNotificationSound('error'); showStatus(statusEl, `<strong>ERROR:</strong><br><small>Connection failed. ${err}</small>`, 'error'); } finally { toggleLoading(btn, false); }
+            });
+
+            document.getElementById('analyze-form').addEventListener('submit', async (e) => {
+                e.preventDefault(); const btn = document.querySelector('.btn-analyze'), resultContainer = document.getElementById('analyze-result');
+                toggleLoading(btn, true); resultContainer.innerHTML = '';
+                try {
+                    const resp = await fetch('/analyze', { method: 'POST', body: new FormData(e.target) });
+                    if (resp.headers.get('Content-Type')?.includes('json')) {
+                        const data = await resp.json();
+                        if (resp.ok) {
+                            resultContainer.innerHTML = buildForensicReport(data);
+                            requestAnimationFrame(() => {
+                                const fill = resultContainer.querySelector('.score-bar-fill');
+                                if (fill) setTimeout(() => { fill.style.width = fill.dataset.target + '%'; }, 100);
+                                resultContainer.querySelectorAll('.prog-fill[data-pw]').forEach(p => setTimeout(() => p.style.width = p.dataset.pw + '%', 200));
+                            });
+                            renderCharts(data);
+                        } else { resultContainer.innerHTML = `<div class="status-box error" style="display:block"><strong>ERROR:</strong><br><small>${data.error}</small></div>`; playNotificationSound('error'); }
+                    } else if (resp.ok) { playNotificationSound('success'); const blob = await resp.blob(), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = 'forensic_report.pdf'; a.click(); URL.revokeObjectURL(url); resultContainer.innerHTML = '<div class="status-box success" style="display:block"><strong>SUCCESS:</strong><br><small>PDF report downloaded.</small></div>'; }
+                } catch (err) { playNotificationSound('error'); resultContainer.innerHTML = `<div class="status-box error" style="display:block"><strong>ERROR:</strong><br><small>Connection failed. ${err}</small></div>`; } finally { toggleLoading(btn, false); }
+            });
+        });
+    </script>
+</body>
+</html>
