@@ -23,14 +23,30 @@ I built it solo as my final-year graduation project for the Cybersecurity degree
 
 ## Screenshots
 
-![Embed tab](docs/embed.png)
+**The three tabs**
+
+![Embed tab](docs/1-embed.png)
 *Embed: carrier image, secret message or file, password, then one encrypted PNG out.*
 
-![Extract tab](docs/extract.png)
+![Extract tab](docs/2-extract.png)
 *Extract: the hidden payload comes back decrypted, as text or as the original file.*
 
-![Forensics tab](docs/forensics.png)
-*Forensics: risk score, verdict and the per-module findings for an analysed image.*
+![Forensics tab](docs/3-forensics.png)
+*Forensics: upload an image and the engine scores it Safe, Suspicious or Critical.*
+
+**A full run**
+
+![Embedding a secret file](docs/4-embed-encrypt.png)
+*Embed: a carrier image and a secret file selected, one click away from an encrypted PNG.*
+
+![Successful extraction](docs/5-extract-success.png)
+*Extract: the same image, the right password, and the hidden file comes back out.*
+
+![Critical threat detected](docs/6-forensics-threat.png)
+*Forensics on a stego image: Critical threat detected, risk 96 out of 100.*
+
+![Forensic findings](docs/7-forensics-details.png)
+*The analysis behind the verdict: LSB capacity, RGB distribution and the anomalies it flagged.*
 
 ## How it works
 
